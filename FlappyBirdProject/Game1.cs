@@ -18,6 +18,7 @@ public class Game1 : Game
     private int playableHeight;
 
     private Texture2D shapeTexture;
+    private Texture2D towerTexture;
     private Texture2D dragonWingsUpTexture;
     private Texture2D dragonWingsDownTexture;
 
@@ -64,6 +65,7 @@ public class Game1 : Game
         shapeTexture.SetData(new Color[] { Color.White });
 
         string spritesDirectory = Path.Combine(AppContext.BaseDirectory, "Sprites");
+        towerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Tower.png"));
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
 
@@ -74,6 +76,7 @@ public class Game1 : Game
     protected override void UnloadContent()
     {
         shapeTexture?.Dispose();
+        towerTexture?.Dispose();
         dragonWingsUpTexture?.Dispose();
         dragonWingsDownTexture?.Dispose();
         base.UnloadContent();
@@ -202,12 +205,11 @@ public class Game1 : Game
         int selectedGapCenterY = gapRandomizer.Next(minGapCenterY, maxGapCenterY);
 
         Columns spawnedColumn = new Columns(
-            shapeTexture,
+            towerTexture,
             screenWidth + 20f,
             selectedGapCenterY,
             columnGapHeight,
-            playableHeight,
-            Color.SeaGreen
+            playableHeight
         );
 
         activeColumns.Add(spawnedColumn);

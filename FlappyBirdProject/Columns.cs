@@ -6,13 +6,17 @@ namespace FlappyBirdProject;
 public class Columns : GameObject
 {
     private Texture2D columnTexture;
-    private Color columnColor;
     private int columnWidth;
     private int gapCenterY;
     private int gapHeight;
     private int playableHeight;
     private float columnMoveSpeed;
     private bool hasPassedDragon;
+
+    private int towerCropLeft;
+    private int towerCropTop;
+    private int towerCropWidth;
+    private int towerMaxCropHeight;
 
     public int ColumnWidth
     {
@@ -25,18 +29,22 @@ public class Columns : GameObject
         set { hasPassedDragon = value; }
     }
 
-    public Columns(Texture2D columnTexture, float startX, int gapCenterY, int gapHeight, int playableHeight, Color columnColor)
+    public Columns(Texture2D columnTexture, float startX, int gapCenterY, int gapHeight, int playableHeight)
     {
         this.columnTexture = columnTexture;
         this.position = new Vector2(startX, 0f);
         this.gapCenterY = gapCenterY;
         this.gapHeight = gapHeight;
         this.playableHeight = playableHeight;
-        this.columnColor = columnColor;
 
-        columnWidth = 72;
+        columnWidth = 84;
         columnMoveSpeed = 210f;
         hasPassedDragon = false;
+
+        towerCropLeft = 1432;
+        towerCropTop = 132;
+        towerCropWidth = 1115;
+        towerMaxCropHeight = 3963;
     }
 
     public Rectangle GetTopColumnBounds()
@@ -72,6 +80,18 @@ public class Columns : GameObject
         return false;
     }
 
+    private Rectangle GetTowerCropArea(int columnHeight)
+    {
+        float heightScaleRatio = (float)towerCropWidth / columnWidth;
+        int croppedTowerHeight = (int)(columnHeight * heightScaleRatio);
+        if (croppedTowerHeight > towerMaxCropHeight)
+        {
+            croppedTowerHeight = towerMaxCropHeight;
+        }
+
+        return new Rectangle(towerCropLeft, towerCropTop, towerCropWidth, croppedTowerHeight);
+    }
+
     public override void Update(GameTime gameTime)
     {
         float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -80,7 +100,29 @@ public class Columns : GameObject
 
     public override void Draw(SpriteBatch spriteBatch)
     {
-        spriteBatch.Draw(columnTexture, GetTopColumnBounds(), columnColor);
-        spriteBatch.Draw(columnTexture, GetBottomColumnBounds(), columnColor);
+        Rectangle topColumnBounds = GetTopColumnBounds();
+        Rectangle bottomColumnBounds = GetBottomColumnBounds();
+
+        spriteBatch.Draw(
+            columnTexture,
+            topColumnBounds,
+            GetTowerCropArea(topColumnBounds.Height),
+            Color.White,
+            0f,
+            Vector2.Zero,
+            SpriteEffects.FlipVertically,
+            0f
+        );
+
+        spriteBatch.Draw(
+            columnTexture,
+            bottomColumnBounds,
+            GetTowerCropArea(bottomColumnBounds.Height),
+            Color.White,
+            0f,
+            Vector2.Zero,
+            SpriteEffects.None,
+            0f
+        );
     }
 }
