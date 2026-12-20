@@ -1,4 +1,7 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -9,16 +12,46 @@ public class Game1 : Game
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
 
+    private int screenWidth = 800;
+    private int screenHeight = 600;
+    private int groundHeight = 56;
+    private int playableHeight;
+
+    private Texture2D shapeTexture;
+    private Texture2D dragonWingsUpTexture;
+    private Texture2D dragonWingsDownTexture;
+
+    private Dragon playerDragon;
+    private List<Columns> activeColumns;
+    private Random gapRandomizer;
+
+    private float nextColumnTimer;
+    private float columnDelay = 1.7f;
+    private int columnGapHeight = 165;
+
+    private bool isGameStarted;
+    private bool isGameOver;
+    private int playerScore;
+
+    private KeyboardState oldKeyboard;
+    private MouseState oldMouse;
+
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
+        _graphics.GraphicsProfile = GraphicsProfile.HiDef;
+        _graphics.PreferredBackBufferWidth = screenWidth;
+        _graphics.PreferredBackBufferHeight = screenHeight;
+
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
     }
 
     protected override void Initialize()
     {
-        // TODO: Add your initialization logic here
+        playableHeight = screenHeight - groundHeight;
+        activeColumns = new List<Columns>();
+        gapRandomizer = new Random();
 
         base.Initialize();
     }
@@ -27,15 +60,110 @@ public class Game1 : Game
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-        // TODO: use this.Content to load your game content here
+        shapeTexture = new Texture2D(GraphicsDevice, 1, 1);
+        shapeTexture.SetData(new Color[] { Color.White });
+
+        string spritesDirectory = Path.Combine(AppContext.BaseDirectory, "Sprites");
+        dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
+        dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
+
+        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, new Vector2(180f, playableHeight / 2f));
+        RestartGame();
+    }
+
+    protected override void UnloadContent()
+    {
+        shapeTexture?.Dispose();
+        dragonWingsUpTexture?.Dispose();
+        dragonWingsDownTexture?.Dispose();
+        base.UnloadContent();
     }
 
     protected override void Update(GameTime gameTime)
     {
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
-            Exit();
+        KeyboardState currentKeyboard = Keyboard.GetState();
+        MouseState currentMouse = Mouse.GetState();
 
-        // TODO: Add your update logic here
+        if (currentKeyboard.IsKeyDown(Keys.Escape))
+        {
+            Exit();
+        }
+
+        bool isSpacePressed = currentKeyboard.IsKeyDown(Keys.Space) && oldKeyboard.IsKeyUp(Keys.Space);
+        bool isLeftClickPressed = IsActive &&
+                                  currentMouse.LeftButton == ButtonState.Pressed &&
+                                  oldMouse.LeftButton == ButtonState.Released;
+        bool isJumpTriggered = isSpacePressed || isLeftClickPressed;
+
+        if (!isGameStarted)
+        {
+            if (isJumpTriggered)
+            {
+                isGameStarted = true;
+                playerDragon.Jump();
+                UpdateWindowTitle();
+            }
+        }
+        else if (!isGameOver)
+        {
+            if (isJumpTriggered)
+            {
+                playerDragon.Jump();
+            }
+
+            playerDragon.Update(gameTime);
+
+            float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+            nextColumnTimer -= elapsedSeconds;
+            if (nextColumnTimer <= 0f)
+            {
+                SpawnColumnPair();
+                nextColumnTimer = columnDelay;
+            }
+
+            Rectangle dragonBounds = playerDragon.GetBounds();
+
+            for (int i = activeColumns.Count - 1; i >= 0; i--)
+            {
+                Columns columnPair = activeColumns[i];
+                columnPair.Update(gameTime);
+
+                if (columnPair.CheckCollision(dragonBounds))
+                {
+                    isGameOver = true;
+                    UpdateWindowTitle();
+                }
+
+                if (!columnPair.HasPassedDragon && columnPair.Position.X + columnPair.ColumnWidth < playerDragon.Position.X)
+                {
+                    columnPair.HasPassedDragon = true;
+                    playerScore++;
+                    UpdateWindowTitle();
+                }
+
+                if (columnPair.Position.X + columnPair.ColumnWidth < 0)
+                {
+                    activeColumns.RemoveAt(i);
+                }
+            }
+
+            if (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight)
+            {
+                isGameOver = true;
+                UpdateWindowTitle();
+            }
+        }
+        else
+        {
+            bool isRestartTriggered = (currentKeyboard.IsKeyDown(Keys.R) && oldKeyboard.IsKeyUp(Keys.R)) || isSpacePressed;
+            if (isRestartTriggered)
+            {
+                RestartGame();
+            }
+        }
+
+        oldKeyboard = currentKeyboard;
+        oldMouse = currentMouse;
 
         base.Update(gameTime);
     }
@@ -44,8 +172,72 @@ public class Game1 : Game
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
 
-        // TODO: Add your drawing code here
+        _spriteBatch.Begin(blendState: BlendState.NonPremultiplied);
+
+        foreach (Columns columnPair in activeColumns)
+        {
+            columnPair.Draw(_spriteBatch);
+        }
+
+        Rectangle groundBounds = new Rectangle(0, playableHeight, screenWidth, groundHeight);
+        _spriteBatch.Draw(shapeTexture, groundBounds, Color.DarkOliveGreen);
+
+        playerDragon.Draw(_spriteBatch);
+
+        if (isGameOver)
+        {
+            Rectangle gameOverOverlayBounds = new Rectangle(0, 0, screenWidth, screenHeight);
+            _spriteBatch.Draw(shapeTexture, gameOverOverlayBounds, new Color(0, 0, 0, 120));
+        }
+
+        _spriteBatch.End();
 
         base.Draw(gameTime);
+    }
+
+    private void SpawnColumnPair()
+    {
+        int minGapCenterY = 100 + columnGapHeight / 2;
+        int maxGapCenterY = playableHeight - 100 - columnGapHeight / 2;
+        int selectedGapCenterY = gapRandomizer.Next(minGapCenterY, maxGapCenterY);
+
+        Columns spawnedColumn = new Columns(
+            shapeTexture,
+            screenWidth + 20f,
+            selectedGapCenterY,
+            columnGapHeight,
+            playableHeight,
+            Color.SeaGreen
+        );
+
+        activeColumns.Add(spawnedColumn);
+    }
+
+    private void RestartGame()
+    {
+        playerScore = 0;
+        isGameStarted = false;
+        isGameOver = false;
+        nextColumnTimer = 0.6f;
+
+        activeColumns.Clear();
+        playerDragon.Reset(new Vector2(180f, playableHeight / 2f));
+        UpdateWindowTitle();
+    }
+
+    private void UpdateWindowTitle()
+    {
+        if (!isGameStarted)
+        {
+            Window.Title = "Flappy Dragon | Başlamak için Space veya Sol Tık";
+        }
+        else if (isGameOver)
+        {
+            Window.Title = "Flappy Dragon | Oyun Bitti! Skor: " + playerScore + " | Yeniden: R veya Space";
+        }
+        else
+        {
+            Window.Title = "Flappy Dragon | Skor: " + playerScore;
+        }
     }
 }
