@@ -30,7 +30,6 @@ public class Game1 : Game
 
     private Dragon playerDragon;
     private List<Columns> activeColumns;
-    private List<Texture2D> tailPieces;
     private Random gapRandomizer;
 
     private float nextColumnTimer;
@@ -61,7 +60,6 @@ public class Game1 : Game
     {
         playableHeight = screenHeight - groundHeight;
         activeColumns = new List<Columns>();
-        tailPieces = new List<Texture2D>();
         gapRandomizer = new Random();
 
         base.Initialize();
