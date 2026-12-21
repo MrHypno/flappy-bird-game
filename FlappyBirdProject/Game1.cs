@@ -78,7 +78,7 @@ public class Game1 : Game
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
-        jumpSound = Content.Load<SoundEffect>("Audio/jumping");
+        jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));

@@ -13,6 +13,20 @@
 
 #---------------------------------- Content ---------------------------------#
 
+#begin Audio/Fireball(loop ver).wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:Audio/Fireball(loop ver).wav
+
+#begin Audio/flapping.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:Audio/flapping.wav
+
 #begin Audio/jumping.wav
 /importer:WavImporter
 /processor:SoundEffectProcessor
