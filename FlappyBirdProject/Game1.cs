@@ -23,6 +23,7 @@ public class Game1 : Game
     private Texture2D dragonWingsUpTexture;
     private Texture2D dragonWingsDownTexture;
     private SoundEffect jumpSound;
+    private SpriteFont scoreFont;
 
     private Dragon playerDragon;
     private List<Columns> activeColumns;
@@ -71,6 +72,7 @@ public class Game1 : Game
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
         jumpSound = Content.Load<SoundEffect>("Audio/jumping");
+        scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         RestartGame();
@@ -195,6 +197,14 @@ public class Game1 : Game
             Rectangle gameOverOverlayBounds = new Rectangle(0, 0, screenWidth, screenHeight);
             _spriteBatch.Draw(shapeTexture, gameOverOverlayBounds, new Color(0, 0, 0, 120));
         }
+
+        _spriteBatch.End();
+
+        _spriteBatch.Begin();
+
+        string scoreText = "Score: " + playerScore;
+        _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(22f, 22f), Color.Black * 0.5f);
+        _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(20f, 20f), Color.White);
 
         _spriteBatch.End();
 
