@@ -27,6 +27,13 @@
 /processorParam:Version=3.8.5.1
 /build:Audio/flapping.wav
 
+#begin Audio/gameOver.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:Audio/gameOver.wav
+
 #begin Audio/jumping.wav
 /importer:WavImporter
 /processor:SoundEffectProcessor

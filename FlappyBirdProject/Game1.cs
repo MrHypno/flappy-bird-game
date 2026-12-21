@@ -24,6 +24,7 @@ public class Game1 : Game
     private Texture2D dragonWingsDownTexture;
     private Texture2D tailPieceTexture;
     private SoundEffect jumpSound;
+    private SoundEffect deathSound;
     // private SoundEffect backgrounMusic;
     private SpriteFont scoreFont;
 
@@ -79,6 +80,7 @@ public class Game1 : Game
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
+        deathSound = Content.Load<SoundEffect>("Audio/gameOver");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
@@ -146,6 +148,7 @@ public class Game1 : Game
                 if (columnPair.CheckCollision(dragonBounds))
                 {
                     isGameOver = true;
+                    deathSound.Play();
                     UpdateWindowTitle();
                 }
 
