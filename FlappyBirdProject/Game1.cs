@@ -244,15 +244,15 @@ public class Game1 : Game
     {
         if (!isGameStarted)
         {
-            Window.Title = "Flappy Dragon | Başlamak için Space veya Sol Tık";
+            Window.Title = "Flappy Dragon | Press Space or Left Click to Start";
         }
         else if (isGameOver)
         {
-            Window.Title = "Flappy Dragon | Oyun Bitti! Skor: " + playerScore + " | Yeniden: R veya Space";
+            Window.Title = "Flappy Dragon | Game Over! Score: " + playerScore + " | Press R or Space to Restart";
         }
         else
         {
-            Window.Title = "Flappy Dragon | Skor: " + playerScore;
+            Window.Title = "Flappy Dragon | Score: " + playerScore;
         }
     }
 }
