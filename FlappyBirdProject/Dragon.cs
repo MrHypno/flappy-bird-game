@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace FlappyBirdProject;
@@ -7,6 +8,7 @@ public class Dragon : GameObject
 {
     private Texture2D wingsUpTexture;
     private Texture2D wingsDownTexture;
+    private SoundEffect jumpSound;
     private Vector2 bodyOrigin;
 
     private float fallSpeed;
@@ -19,10 +21,11 @@ public class Dragon : GameObject
     private int hitboxWidth;
     private int hitboxHeight;
 
-    public Dragon(Texture2D wingsUpTexture, Texture2D wingsDownTexture, Vector2 startPosition)
+    public Dragon(Texture2D wingsUpTexture, Texture2D wingsDownTexture, SoundEffect jumpSound, Vector2 startPosition)
     {
         this.wingsUpTexture = wingsUpTexture;
         this.wingsDownTexture = wingsDownTexture;
+        this.jumpSound = jumpSound;
         bodyOrigin = new Vector2(2304f, 2400f);
 
         gravity = 1100f;
@@ -47,6 +50,7 @@ public class Dragon : GameObject
     {
         fallSpeed = jumpSpeed;
         wingsDownTimer = 0.16f;
+        jumpSound.Play();
     }
 
     public Rectangle GetBounds()

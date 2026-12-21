@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -21,6 +22,7 @@ public class Game1 : Game
     private Texture2D towerTexture;
     private Texture2D dragonWingsUpTexture;
     private Texture2D dragonWingsDownTexture;
+    private SoundEffect jumpSound;
 
     private Dragon playerDragon;
     private List<Columns> activeColumns;
@@ -68,8 +70,9 @@ public class Game1 : Game
         towerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Tower.png"));
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
+        jumpSound = Content.Load<SoundEffect>("Audio/jumping");
 
-        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, new Vector2(180f, playableHeight / 2f));
+        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         RestartGame();
     }
 
