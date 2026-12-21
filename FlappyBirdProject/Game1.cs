@@ -22,11 +22,14 @@ public class Game1 : Game
     private Texture2D towerTexture;
     private Texture2D dragonWingsUpTexture;
     private Texture2D dragonWingsDownTexture;
+    private Texture2D tailPieceTexture;
     private SoundEffect jumpSound;
+    // private SoundEffect backgrounMusic;
     private SpriteFont scoreFont;
 
     private Dragon playerDragon;
     private List<Columns> activeColumns;
+    private List<Texture2D> tailPieces;
     private Random gapRandomizer;
 
     private float nextColumnTimer;
@@ -57,6 +60,7 @@ public class Game1 : Game
     {
         playableHeight = screenHeight - groundHeight;
         activeColumns = new List<Columns>();
+        tailPieces = new List<Texture2D>();
         gapRandomizer = new Random();
 
         base.Initialize();
@@ -73,10 +77,11 @@ public class Game1 : Game
         towerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Tower.png"));
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
+        tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
         jumpSound = Content.Load<SoundEffect>("Audio/jumping");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
-        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
+        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, tailPieceTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         RestartGame();
     }
 
@@ -105,7 +110,7 @@ public class Game1 : Game
                                   oldMouse.LeftButton == ButtonState.Released;
         bool isJumpTriggered = isSpacePressed || isLeftClickPressed;
 
-        if (!isGameStarted)
+        if (!isGameStarted) //starts the game
         {
             if (isJumpTriggered)
             {
@@ -114,7 +119,7 @@ public class Game1 : Game
                 UpdateWindowTitle();
             }
         }
-        else if (!isGameOver && !isGameWon)
+        else if (!isGameOver && !isGameWon) // gameplay
         {
             if (isJumpTriggered)
             {
