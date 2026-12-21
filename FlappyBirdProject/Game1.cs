@@ -26,6 +26,7 @@ public class Game1 : Game
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
     // private SoundEffect backgrounMusic;
+    private SoundEffect scoreSound;
     private SpriteFont scoreFont;
 
     private Dragon playerDragon;
@@ -79,6 +80,7 @@ public class Game1 : Game
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         deathSound = Content.Load<SoundEffect>("Audio/gameOver");
+        scoreSound = Content.Load<SoundEffect>("Audio/scoreIncrease");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
@@ -154,6 +156,7 @@ public class Game1 : Game
                 {
                     columnPair.HasPassedDragon = true;
                     playerScore++;
+                    scoreSound.Play(0.65f, 0f, 0f);
                     if (!isGameOver && playerScore >= winningScore)
                     {
                         isGameWon = true;
