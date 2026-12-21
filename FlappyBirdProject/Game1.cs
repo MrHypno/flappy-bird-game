@@ -172,6 +172,7 @@ public class Game1 : Game
             if (!isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
             {
                 isGameOver = true;
+                deathSound.Play();
                 UpdateWindowTitle();
             }
         }
