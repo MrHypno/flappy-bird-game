@@ -35,7 +35,9 @@ public class Game1 : Game
 
     private bool isGameStarted;
     private bool isGameOver;
+    private bool isGameWon;
     private int playerScore;
+    private int winningScore = 15;
 
     private KeyboardState oldKeyboard;
     private MouseState oldMouse;
@@ -112,7 +114,7 @@ public class Game1 : Game
                 UpdateWindowTitle();
             }
         }
-        else if (!isGameOver)
+        else if (!isGameOver && !isGameWon)
         {
             if (isJumpTriggered)
             {
@@ -146,6 +148,10 @@ public class Game1 : Game
                 {
                     columnPair.HasPassedDragon = true;
                     playerScore++;
+                    if (!isGameOver && playerScore >= winningScore)
+                    {
+                        isGameWon = true;
+                    }
                     UpdateWindowTitle();
                 }
 
@@ -155,7 +161,7 @@ public class Game1 : Game
                 }
             }
 
-            if (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight)
+            if (!isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
             {
                 isGameOver = true;
                 UpdateWindowTitle();
@@ -192,19 +198,30 @@ public class Game1 : Game
 
         playerDragon.Draw(_spriteBatch);
 
-        if (isGameOver)
+        if (isGameOver || isGameWon)
         {
-            Rectangle gameOverOverlayBounds = new Rectangle(0, 0, screenWidth, screenHeight);
-            _spriteBatch.Draw(shapeTexture, gameOverOverlayBounds, new Color(0, 0, 0, 120));
+            Rectangle endScreenOverlayBounds = new Rectangle(0, 0, screenWidth, screenHeight);
+            _spriteBatch.Draw(shapeTexture, endScreenOverlayBounds, new Color(0, 0, 0, 120));
         }
 
         _spriteBatch.End();
 
         _spriteBatch.Begin();
 
-        string scoreText = "Score: " + playerScore;
+        string scoreText = "Score: " + playerScore + " / " + winningScore;
         _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(22f, 22f), Color.Black * 0.5f);
         _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(20f, 20f), Color.White);
+
+        if (isGameWon)
+        {
+            DrawCenteredText("You Win!", screenHeight / 2f - 30f, Color.Gold);
+            DrawCenteredText("Press R or Space to Restart", screenHeight / 2f + 20f, Color.White);
+        }
+        else if (isGameOver)
+        {
+            DrawCenteredText("Game Over!", screenHeight / 2f - 30f, Color.OrangeRed);
+            DrawCenteredText("Press R or Space to Restart", screenHeight / 2f + 20f, Color.White);
+        }
 
         _spriteBatch.End();
 
@@ -233,11 +250,20 @@ public class Game1 : Game
         playerScore = 0;
         isGameStarted = false;
         isGameOver = false;
+        isGameWon = false;
         nextColumnTimer = 0.6f;
 
         activeColumns.Clear();
         playerDragon.Reset(new Vector2(180f, playableHeight / 2f));
         UpdateWindowTitle();
+    }
+
+    private void DrawCenteredText(string message, float textCenterY, Color textColor)
+    {
+        Vector2 textSize = scoreFont.MeasureString(message);
+        Vector2 textPosition = new Vector2((screenWidth - textSize.X) / 2f, textCenterY - textSize.Y / 2f);
+        _spriteBatch.DrawString(scoreFont, message, textPosition + new Vector2(2f, 2f), Color.Black * 0.6f);
+        _spriteBatch.DrawString(scoreFont, message, textPosition, textColor);
     }
 
     private void UpdateWindowTitle()
@@ -246,13 +272,17 @@ public class Game1 : Game
         {
             Window.Title = "Flappy Dragon | Press Space or Left Click to Start";
         }
+        else if (isGameWon)
+        {
+            Window.Title = "Flappy Dragon | You Win! Score: " + playerScore + " | Press R or Space to Restart";
+        }
         else if (isGameOver)
         {
             Window.Title = "Flappy Dragon | Game Over! Score: " + playerScore + " | Press R or Space to Restart";
         }
         else
         {
-            Window.Title = "Flappy Dragon | Score: " + playerScore;
+            Window.Title = "Flappy Dragon | Score: " + playerScore + " / " + winningScore;
         }
     }
 }
