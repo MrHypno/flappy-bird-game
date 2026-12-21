@@ -81,7 +81,7 @@ public class Game1 : Game
         jumpSound = Content.Load<SoundEffect>("Audio/jumping");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
-        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, tailPieceTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
+        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         RestartGame();
     }
 

@@ -8,7 +8,6 @@ public class Dragon : GameObject
 {
     private Texture2D wingsUpTexture;
     private Texture2D wingsDownTexture;
-    private Texture2D tailPieceTexture;
     private SoundEffect jumpSound;
     private Vector2 bodyOrigin;
 
@@ -22,11 +21,10 @@ public class Dragon : GameObject
     private int hitboxWidth;
     private int hitboxHeight;
 
-    public Dragon(Texture2D wingsUpTexture, Texture2D wingsDownTexture, Texture2D tailPieceTexture, SoundEffect jumpSound, Vector2 startPosition)
+    public Dragon(Texture2D wingsUpTexture, Texture2D wingsDownTexture, SoundEffect jumpSound, Vector2 startPosition)
     {
         this.wingsUpTexture = wingsUpTexture;
         this.wingsDownTexture = wingsDownTexture;
-        this.tailPieceTexture = tailPieceTexture;
         this.jumpSound = jumpSound;
         bodyOrigin = new Vector2(2304f, 2400f);
 
