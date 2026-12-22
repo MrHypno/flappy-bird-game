@@ -39,6 +39,8 @@ public class Game1 : Game
     private float nextColumnTimer;
     private float columnDelay = 1.7f;
     private int columnGapHeight = 165;
+    private float maxMusicVolume = 0.25f;
+    private float sfxVolume = 1f;
 
     private bool isInMainMenu = true;
     private bool isGameStarted;
@@ -89,11 +91,12 @@ public class Game1 : Game
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
         MediaPlayer.IsRepeating = true;
-        MediaPlayer.Volume = 0.4f;
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         dragonTail = new DragonTail(tailPieceTexture, playerDragon.Position);
-        mainMenu = new MainMenu(scoreFont, shapeTexture, screenWidth, screenHeight);
+        mainMenu = new MainMenu(scoreFont, shapeTexture, screenWidth, screenHeight, 0.5f, sfxVolume);
+        MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume;
+        playerDragon.JumpSoundVolume = sfxVolume;
         RestartGame();
     }
 
@@ -126,7 +129,15 @@ public class Game1 : Game
 
         if (isInMainMenu) // main menu controls
         {
-            mainMenu.Update(currentMouse);
+            mainMenu.Update(currentMouse, oldMouse, IsActive);
+            MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume;
+            sfxVolume = mainMenu.SfxVolume;
+            playerDragon.JumpSoundVolume = sfxVolume;
+
+            if (mainMenu.IsSfxSliderReleased && sfxVolume > 0f)
+            {
+                scoreSound.Play(sfxVolume * 0.65f, 0f, 0f);
+            }
 
             if (mainMenu.IsPlayClicked(currentMouse, oldMouse, IsActive))
             {
@@ -177,7 +188,10 @@ public class Game1 : Game
                 {
                     isGameOver = true;
                     MediaPlayer.Stop();
-                    deathSound.Play();
+                    if (sfxVolume > 0f)
+                    {
+                        deathSound.Play(sfxVolume, 0f, 0f);
+                    }
                     UpdateWindowTitle();
                 }
 
@@ -185,7 +199,10 @@ public class Game1 : Game
                 {
                     columnPair.HasPassedDragon = true;
                     playerScore++;
-                    scoreSound.Play(0.65f, 0f, 0f);
+                    if (sfxVolume > 0f)
+                    {
+                        scoreSound.Play(sfxVolume * 0.65f, 0f, 0f);
+                    }
                     if (!isGameOver && playerScore >= winningScore)
                     {
                         isGameWon = true;
@@ -204,7 +221,10 @@ public class Game1 : Game
             {
                 isGameOver = true;
                 MediaPlayer.Stop();
-                deathSound.Play();
+                if (sfxVolume > 0f)
+                {
+                    deathSound.Play(sfxVolume, 0f, 0f);
+                }
                 UpdateWindowTitle();
             }
         }

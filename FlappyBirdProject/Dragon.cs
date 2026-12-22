@@ -17,9 +17,16 @@ public class Dragon : GameObject
     private float maxFallSpeed;
     private float spriteScale;
     private float wingsDownTimer;
+    private float jumpSoundVolume = 1f;
 
     private int hitboxWidth;
     private int hitboxHeight;
+
+    public float JumpSoundVolume
+    {
+        get { return jumpSoundVolume; }
+        set { jumpSoundVolume = MathHelper.Clamp(value, 0f, 1f); }
+    }
 
     public float FlightAngle
     {
@@ -55,7 +62,10 @@ public class Dragon : GameObject
     {
         fallSpeed = jumpSpeed;
         wingsDownTimer = 0.16f;
-        jumpSound.Play();
+        if (jumpSoundVolume > 0f)
+        {
+            jumpSound.Play(jumpSoundVolume, 0f, 0f);
+        }
     }
 
     // collision box for the dragon
