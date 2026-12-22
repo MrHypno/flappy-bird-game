@@ -21,6 +21,11 @@ public class Dragon : GameObject
     private int hitboxWidth;
     private int hitboxHeight;
 
+    public float FlightAngle
+    {
+        get { return MathHelper.Clamp(fallSpeed / 650f, -0.35f, 0.6f); }
+    }
+
     public Dragon(Texture2D wingsUpTexture, Texture2D wingsDownTexture, SoundEffect jumpSound, Vector2 startPosition)
     {
         this.wingsUpTexture = wingsUpTexture;
@@ -53,6 +58,7 @@ public class Dragon : GameObject
         jumpSound.Play();
     }
 
+    // collision box for the dragon
     public Rectangle GetBounds()
     {
         int hitboxX = (int)(position.X - hitboxWidth / 2f);
@@ -60,6 +66,7 @@ public class Dragon : GameObject
         return new Rectangle(hitboxX, hitboxY, hitboxWidth, hitboxHeight);
     }
 
+    // applies gravity and updates flap timer
     public override void Update(GameTime gameTime)
     {
         float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -78,6 +85,7 @@ public class Dragon : GameObject
         }
     }
 
+    // switches wing sprite when flapping
     public override void Draw(SpriteBatch spriteBatch)
     {
         Texture2D activeWingTexture;
@@ -90,14 +98,12 @@ public class Dragon : GameObject
             activeWingTexture = wingsUpTexture;
         }
 
-        float flightAngle = MathHelper.Clamp(fallSpeed / 650f, -0.35f, 0.6f);
-
         spriteBatch.Draw(
             activeWingTexture,
             position,
             null,
             Color.White,
-            flightAngle,
+            FlightAngle,
             bodyOrigin,
             spriteScale,
             SpriteEffects.None,

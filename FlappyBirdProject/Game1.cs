@@ -31,6 +31,7 @@ public class Game1 : Game
     private SpriteFont scoreFont;
 
     private Dragon playerDragon;
+    private DragonTail dragonTail;
     private MainMenu mainMenu;
     private List<Columns> activeColumns;
     private Random gapRandomizer;
@@ -91,6 +92,7 @@ public class Game1 : Game
         MediaPlayer.Volume = 0.4f;
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
+        dragonTail = new DragonTail(tailPieceTexture, playerDragon.Position);
         mainMenu = new MainMenu(scoreFont, shapeTexture, screenWidth, screenHeight);
         RestartGame();
     }
@@ -102,6 +104,7 @@ public class Game1 : Game
         towerTexture?.Dispose();
         dragonWingsUpTexture?.Dispose();
         dragonWingsDownTexture?.Dispose();
+        tailPieceTexture?.Dispose();
         base.UnloadContent();
     }
 
@@ -121,7 +124,7 @@ public class Game1 : Game
                                   oldMouse.LeftButton == ButtonState.Released;
         bool isJumpTriggered = isSpacePressed || isLeftClickPressed;
 
-        if (isInMainMenu)
+        if (isInMainMenu) // main menu controls
         {
             mainMenu.Update(currentMouse);
 
@@ -153,6 +156,7 @@ public class Game1 : Game
             }
 
             playerDragon.Update(gameTime);
+            dragonTail.UpdateTail(gameTime, playerDragon.Position, playerDragon.FlightAngle);
 
             float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
             nextColumnTimer -= elapsedSeconds;
@@ -204,7 +208,7 @@ public class Game1 : Game
                 UpdateWindowTitle();
             }
         }
-        else
+        else // game over or win screen
         {
             bool isRestartTriggered = (currentKeyboard.IsKeyDown(Keys.R) && oldKeyboard.IsKeyUp(Keys.R)) || isSpacePressed;
             if (isRestartTriggered)
@@ -233,6 +237,7 @@ public class Game1 : Game
         Rectangle groundBounds = new Rectangle(0, playableHeight, screenWidth, groundHeight);
         _spriteBatch.Draw(shapeTexture, groundBounds, Color.DarkOliveGreen);
 
+        dragonTail.Draw(_spriteBatch);
         playerDragon.Draw(_spriteBatch);
 
         if (isInMainMenu)
@@ -276,6 +281,7 @@ public class Game1 : Game
         base.Draw(gameTime);
     }
 
+    // spawns a new tower pair with random gap
     private void SpawnColumnPair()
     {
         int minGapCenterY = 100 + columnGapHeight / 2;
@@ -293,6 +299,7 @@ public class Game1 : Game
         activeColumns.Add(spawnedColumn);
     }
 
+    // resets everything for a new run
     private void RestartGame()
     {
         MediaPlayer.Stop();
@@ -304,6 +311,7 @@ public class Game1 : Game
 
         activeColumns.Clear();
         playerDragon.Reset(new Vector2(180f, playableHeight / 2f));
+        dragonTail.Reset(playerDragon.Position);
         UpdateWindowTitle();
     }
 
