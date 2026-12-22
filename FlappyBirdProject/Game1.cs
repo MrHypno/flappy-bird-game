@@ -31,6 +31,7 @@ public class Game1 : Game
     private SpriteFont scoreFont;
 
     private Dragon playerDragon;
+    private MainMenu mainMenu;
     private List<Columns> activeColumns;
     private Random gapRandomizer;
 
@@ -38,6 +39,7 @@ public class Game1 : Game
     private float columnDelay = 1.7f;
     private int columnGapHeight = 165;
 
+    private bool isInMainMenu = true;
     private bool isGameStarted;
     private bool isGameOver;
     private bool isGameWon;
@@ -89,6 +91,7 @@ public class Game1 : Game
         MediaPlayer.Volume = 0.4f;
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
+        mainMenu = new MainMenu(scoreFont, shapeTexture, screenWidth, screenHeight);
         RestartGame();
     }
 
@@ -118,7 +121,21 @@ public class Game1 : Game
                                   oldMouse.LeftButton == ButtonState.Released;
         bool isJumpTriggered = isSpacePressed || isLeftClickPressed;
 
-        if (!isGameStarted) //starts the game
+        if (isInMainMenu)
+        {
+            mainMenu.Update(currentMouse);
+
+            if (mainMenu.IsPlayClicked(currentMouse, oldMouse, IsActive))
+            {
+                isInMainMenu = false;
+                UpdateWindowTitle();
+            }
+            else if (mainMenu.IsExitClicked(currentMouse, oldMouse, IsActive))
+            {
+                Exit();
+            }
+        }
+        else if (!isGameStarted) //starts the game
         {
             if (isJumpTriggered)
             {
@@ -218,7 +235,11 @@ public class Game1 : Game
 
         playerDragon.Draw(_spriteBatch);
 
-        if (isGameOver || isGameWon)
+        if (isInMainMenu)
+        {
+            mainMenu.DrawOverlay(_spriteBatch);
+        }
+        else if (isGameOver || isGameWon)
         {
             Rectangle endScreenOverlayBounds = new Rectangle(0, 0, screenWidth, screenHeight);
             _spriteBatch.Draw(shapeTexture, endScreenOverlayBounds, new Color(0, 0, 0, 120));
@@ -228,19 +249,26 @@ public class Game1 : Game
 
         _spriteBatch.Begin();
 
-        string scoreText = "Score: " + playerScore + " / " + winningScore;
-        _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(22f, 22f), Color.Black * 0.5f);
-        _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(20f, 20f), Color.White);
-
-        if (isGameWon)
+        if (isInMainMenu)
         {
-            DrawCenteredText("You Win!", screenHeight / 2f - 30f, Color.Gold);
-            DrawCenteredText("Press R or Space to Restart", screenHeight / 2f + 20f, Color.White);
+            mainMenu.DrawText(_spriteBatch);
         }
-        else if (isGameOver)
+        else
         {
-            DrawCenteredText("Game Over!", screenHeight / 2f - 30f, Color.OrangeRed);
-            DrawCenteredText("Press R or Space to Restart", screenHeight / 2f + 20f, Color.White);
+            string scoreText = "Score: " + playerScore + " / " + winningScore;
+            _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(22f, 22f), Color.Black * 0.5f);
+            _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(20f, 20f), Color.White);
+
+            if (isGameWon)
+            {
+                DrawCenteredText("You Win!", screenHeight / 2f - 30f, Color.Gold);
+                DrawCenteredText("Press R or Space to Restart", screenHeight / 2f + 20f, Color.White);
+            }
+            else if (isGameOver)
+            {
+                DrawCenteredText("Game Over!", screenHeight / 2f - 30f, Color.OrangeRed);
+                DrawCenteredText("Press R or Space to Restart", screenHeight / 2f + 20f, Color.White);
+            }
         }
 
         _spriteBatch.End();
@@ -289,7 +317,11 @@ public class Game1 : Game
 
     private void UpdateWindowTitle()
     {
-        if (!isGameStarted)
+        if (isInMainMenu)
+        {
+            Window.Title = "Flappy Dragon | Main Menu";
+        }
+        else if (!isGameStarted)
         {
             Window.Title = "Flappy Dragon | Press Space or Left Click to Start";
         }
