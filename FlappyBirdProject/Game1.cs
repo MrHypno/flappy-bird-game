@@ -30,6 +30,7 @@ public class Game1 : Game
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
     private Song backgroundMusic;
+    private Song menuMusic;
     private SoundEffect scoreSound;
     private SpriteFont scoreFont;
 
@@ -51,6 +52,7 @@ public class Game1 : Game
     private bool isGameStarted;
     private bool isGameOver;
     private bool isGameWon;
+    private bool menu_music = false;
     private int playerScore;
     private int winningScore = 15;
 
@@ -112,6 +114,7 @@ public class Game1 : Game
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         deathSound = Content.Load<SoundEffect>("Audio/gameOver");
         backgroundMusic = Content.Load<Song>("Audio/Fireball(loop ver)");
+        menuMusic = Content.Load<Song>("Audio/Regret(loop ver)");
         scoreSound = Content.Load<SoundEffect>("Audio/scoreIncrease");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
 
@@ -175,6 +178,12 @@ public class Game1 : Game
             sfxVolume = mainMenu.SfxVolume;
             playerDragon.JumpSoundVolume = sfxVolume;
 
+            if (!menu_music)
+            {
+                MediaPlayer.Play(menuMusic);
+                menu_music = true;
+            }
+
             if (mainMenu.IsSfxSliderReleased && sfxVolume > 0f)
             {
                 scoreSound.Play(sfxVolume * 0.65f, 0f, 0f);
@@ -193,6 +202,9 @@ public class Game1 : Game
         else if (!isGameStarted) //starts the game
         {
             UpdateBackgroundLayers(gameTime, false);
+            MediaPlayer.Stop(); //stops menu music before game starts
+            menu_music = false;
+            
             if (isJumpTriggered)
             {
                 isGameStarted = true;
