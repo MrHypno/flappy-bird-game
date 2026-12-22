@@ -61,7 +61,7 @@ public class Columns : GameObject
     public Rectangle GetBottomColumnBounds()
     {
         int bottomColumnTopY = gapCenterY + gapHeight / 2;
-        int bottomColumnHeight = playableHeight - bottomColumnTopY;
+        int bottomColumnHeight = playableHeight + 25 - bottomColumnTopY;
         if (bottomColumnHeight < 0)
         {
             bottomColumnHeight = 0;

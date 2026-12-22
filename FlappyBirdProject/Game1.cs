@@ -16,7 +16,7 @@ public class Game1 : Game
 
     private int screenWidth = 800;
     private int screenHeight = 600;
-    private int groundHeight = 56;
+    private int groundHeight = 46;
     private int playableHeight;
 
     private Texture2D shapeTexture;
@@ -26,6 +26,7 @@ public class Game1 : Game
     private Texture2D dragonWingsDownTexture;
     private Texture2D[] dragonDeathTextures;
     private Texture2D tailPieceTexture;
+    private List<Texture2D> backgroundTextures;
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
     private Song backgroundMusic;
@@ -35,6 +36,8 @@ public class Game1 : Game
     private Dragon playerDragon;
     private DragonTail dragonTail;
     private MainMenu mainMenu;
+    private List<ParallaxLayer> backgroundLayers;
+    private ParallaxLayer groundLayer;
     private List<Columns> activeColumns;
     private Random gapRandomizer;
 
@@ -69,6 +72,8 @@ public class Game1 : Game
     {
         playableHeight = screenHeight - groundHeight;
         activeColumns = new List<Columns>();
+        backgroundTextures = new List<Texture2D>();
+        backgroundLayers = new List<ParallaxLayer>();
         gapRandomizer = new Random();
 
         base.Initialize();
@@ -92,6 +97,18 @@ public class Game1 : Game
             dragonDeathTextures[i] = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "death" + (i + 1) + ".png"));
         }
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
+
+        // loads parallax layers from back to front
+        AddBackgroundLayer(spritesDirectory, "FlappyBackground1.png", 0f);
+        AddBackgroundLayer(spritesDirectory, "FlappyBackground4.png", 20f);
+        AddBackgroundLayer(spritesDirectory, "FlappyBackground5.png", 35f);
+        AddBackgroundLayer(spritesDirectory, "FlappyBackground3M1.png", 55f);
+        AddBackgroundLayer(spritesDirectory, "FlappyBackground3M2.png", 80f);
+
+        Texture2D groundTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyBackground2.png"));
+        backgroundTextures.Add(groundTexture);
+        groundLayer = new ParallaxLayer(groundTexture, 210f, screenHeight);
+
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         deathSound = Content.Load<SoundEffect>("Audio/gameOver");
         backgroundMusic = Content.Load<Song>("Audio/Fireball(loop ver)");
@@ -124,6 +141,13 @@ public class Game1 : Game
             }
         }
         tailPieceTexture?.Dispose();
+        if (backgroundTextures != null)
+        {
+            foreach (Texture2D backgroundTexture in backgroundTextures)
+            {
+                backgroundTexture?.Dispose();
+            }
+        }
         base.UnloadContent();
     }
 
@@ -145,6 +169,7 @@ public class Game1 : Game
 
         if (isInMainMenu) // main menu controls
         {
+            UpdateBackgroundLayers(gameTime, false);
             mainMenu.Update(currentMouse, oldMouse, IsActive);
             MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume;
             sfxVolume = mainMenu.SfxVolume;
@@ -167,6 +192,7 @@ public class Game1 : Game
         }
         else if (!isGameStarted) //starts the game
         {
+            UpdateBackgroundLayers(gameTime, false);
             if (isJumpTriggered)
             {
                 isGameStarted = true;
@@ -184,6 +210,7 @@ public class Game1 : Game
 
             playerDragon.Update(gameTime);
             dragonTail.UpdateTail(gameTime, playerDragon.Position, playerDragon.FlightAngle);
+            UpdateBackgroundLayers(gameTime, true);
 
             float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
             nextColumnTimer -= elapsedSeconds;
@@ -258,13 +285,17 @@ public class Game1 : Game
 
         _spriteBatch.Begin(blendState: BlendState.NonPremultiplied);
 
+        foreach (ParallaxLayer backgroundLayer in backgroundLayers)
+        {
+            backgroundLayer.Draw(_spriteBatch);
+        }
+
         foreach (Columns columnPair in activeColumns)
         {
             columnPair.Draw(_spriteBatch);
         }
 
-        Rectangle groundBounds = new Rectangle(0, playableHeight, screenWidth, groundHeight);
-        _spriteBatch.Draw(shapeTexture, groundBounds, Color.DarkOliveGreen);
+        groundLayer.Draw(_spriteBatch);
 
         if (!playerDragon.IsDead)
         {
@@ -316,6 +347,26 @@ public class Game1 : Game
         _spriteBatch.End();
 
         base.Draw(gameTime);
+    }
+
+    private void AddBackgroundLayer(string spritesDirectory, string fileName, float scrollSpeed)
+    {
+        Texture2D layerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, fileName));
+        backgroundTextures.Add(layerTexture);
+        backgroundLayers.Add(new ParallaxLayer(layerTexture, scrollSpeed, screenHeight));
+    }
+
+    private void UpdateBackgroundLayers(GameTime gameTime, bool includeGround)
+    {
+        foreach (ParallaxLayer backgroundLayer in backgroundLayers)
+        {
+            backgroundLayer.Update(gameTime);
+        }
+
+        if (includeGround)
+        {
+            groundLayer.Update(gameTime);
+        }
     }
 
     // spawns a new tower pair with random gap
