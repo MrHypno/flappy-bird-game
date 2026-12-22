@@ -14,10 +14,10 @@ public class Game1 : Game
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
 
-    private int screenWidth = 800;
+    private int screenWidth = 800; // setting the screen size
     private int screenHeight = 600;
-    private int groundHeight = 46;
-    private int playableHeight;
+    private int groundHeight = 46; // min height limit
+    private int playableHeight; // max height limit
 
     private Texture2D shapeTexture;
     private Texture2D towerTexture;
@@ -25,7 +25,7 @@ public class Game1 : Game
     private Texture2D dragonWingsMidTexture;
     private Texture2D dragonWingsDownTexture;
     private Texture2D[] dragonDeathTextures;
-    private Texture2D tailPieceTexture;
+    private Texture2D tailPieceTexture; // combined together to create the tail
     private List<Texture2D> backgroundTextures;
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
@@ -88,6 +88,7 @@ public class Game1 : Game
         shapeTexture = new Texture2D(GraphicsDevice, 1, 1);
         shapeTexture.SetData(new Color[] { Color.White });
 
+        // setting the sprites
         string spritesDirectory = Path.Combine(AppContext.BaseDirectory, "Sprites");
         towerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Tower.png"));
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
@@ -111,6 +112,7 @@ public class Game1 : Game
         backgroundTextures.Add(groundTexture);
         groundLayer = new ParallaxLayer(groundTexture, 210f, screenHeight);
 
+        // setting the sound/music
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         deathSound = Content.Load<SoundEffect>("Audio/gameOver");
         backgroundMusic = Content.Load<Song>("Audio/Fireball(loop ver)");
@@ -154,12 +156,12 @@ public class Game1 : Game
         base.UnloadContent();
     }
 
-    protected override void Update(GameTime gameTime)
+    protected override void Update(GameTime gameTime) // where the game is fr fr
     {
         KeyboardState currentKeyboard = Keyboard.GetState();
         MouseState currentMouse = Mouse.GetState();
 
-        if (currentKeyboard.IsKeyDown(Keys.Escape))
+        if (currentKeyboard.IsKeyDown(Keys.Escape)) //Quitting
         {
             Exit();
         }
@@ -174,38 +176,39 @@ public class Game1 : Game
         {
             UpdateBackgroundLayers(gameTime, false);
             mainMenu.Update(currentMouse, oldMouse, IsActive);
-            MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume;
-            sfxVolume = mainMenu.SfxVolume;
+            MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume; // sets music volume
+            sfxVolume = mainMenu.SfxVolume; // take a wild guess
             playerDragon.JumpSoundVolume = sfxVolume;
 
-            if (!menu_music)
+            if (!menu_music) // plays the menu music if it's not already playing
             {
                 MediaPlayer.Play(menuMusic);
                 menu_music = true;
             }
 
+            // coolest thing ever (makes a sound so you know how much you changed the sound effect volume)
             if (mainMenu.IsSfxSliderReleased && sfxVolume > 0f)
             {
                 scoreSound.Play(sfxVolume * 0.65f, 0f, 0f);
             }
 
-            if (mainMenu.IsPlayClicked(currentMouse, oldMouse, IsActive))
+            if (mainMenu.IsPlayClicked(currentMouse, oldMouse, IsActive)) // gameplay starts
             {
                 isInMainMenu = false;
                 UpdateWindowTitle();
             }
-            else if (mainMenu.IsExitClicked(currentMouse, oldMouse, IsActive))
+            else if (mainMenu.IsExitClicked(currentMouse, oldMouse, IsActive)) // quit button
             {
                 Exit();
             }
         }
-        else if (!isGameStarted) //starts the game
+        else if (!isGameStarted) // the part between menu and gameplay
         {
             UpdateBackgroundLayers(gameTime, false);
             MediaPlayer.Stop(); //stops menu music before game starts
             menu_music = false;
 
-            if (isJumpTriggered)
+            if (isJumpTriggered) // starts the gameplay
             {
                 isGameStarted = true;
                 MediaPlayer.Play(backgroundMusic);
@@ -232,14 +235,14 @@ public class Game1 : Game
                 nextColumnTimer = columnDelay;
             }
 
-            Rectangle dragonBounds = playerDragon.GetBounds();
+            Rectangle dragonBounds = playerDragon.GetBounds(); // gets the hitbox
 
             for (int i = activeColumns.Count - 1; i >= 0; i--)
             {
                 Columns columnPair = activeColumns[i];
                 columnPair.Update(gameTime);
 
-                if (!isGameOver && columnPair.CheckCollision(dragonBounds))
+                if (!isGameOver && columnPair.CheckCollision(dragonBounds)) //when you hit a tower
                 {
                     TriggerGameOver();
                 }
@@ -247,12 +250,12 @@ public class Game1 : Game
                 if (!columnPair.HasPassedDragon && columnPair.Position.X + columnPair.ColumnWidth < playerDragon.Position.X)
                 {
                     columnPair.HasPassedDragon = true;
-                    playerScore++;
-                    if (sfxVolume > 0f)
+                    playerScore++; // getting a point
+                    if (sfxVolume > 0f) // only plays sound effect if it's on
                     {
                         scoreSound.Play(sfxVolume * 0.65f, 0f, 0f);
                     }
-                    if (!isGameOver && playerScore >= winningScore)
+                    if (!isGameOver && playerScore >= winningScore) // winning
                     {
                         isGameWon = true;
                         MediaPlayer.Stop();
@@ -260,7 +263,7 @@ public class Game1 : Game
                     UpdateWindowTitle();
                 }
 
-                if (columnPair.Position.X + columnPair.ColumnWidth < 0)
+                if (columnPair.Position.X + columnPair.ColumnWidth < 0) // deletes column when off screen
                 {
                     activeColumns.RemoveAt(i);
                 }
@@ -268,7 +271,7 @@ public class Game1 : Game
 
             if (!isGameOver && !isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
             {
-                TriggerGameOver();
+                TriggerGameOver(); // game over when too high/low
             }
         }
         else // game over or win screen
@@ -281,7 +284,7 @@ public class Game1 : Game
             bool isRestartTriggered = (currentKeyboard.IsKeyDown(Keys.R) && oldKeyboard.IsKeyUp(Keys.R)) || isSpacePressed;
             if (isRestartTriggered)
             {
-                RestartGame();
+                RestartGame(); // yea it does that
             }
         }
 
@@ -293,15 +296,17 @@ public class Game1 : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(Color.CornflowerBlue);
+        GraphicsDevice.Clear(Color.CornflowerBlue); // clears everything first
 
         _spriteBatch.Begin(blendState: BlendState.NonPremultiplied);
 
+        // draws every background layer
         foreach (ParallaxLayer backgroundLayer in backgroundLayers)
         {
             backgroundLayer.Draw(_spriteBatch);
         }
 
+        // draws the columns
         foreach (Columns columnPair in activeColumns)
         {
             columnPair.Draw(_spriteBatch);
@@ -309,12 +314,14 @@ public class Game1 : Game
 
         groundLayer.Draw(_spriteBatch);
 
+        // draws the dragon and it's tail if not dead yet
         if (!playerDragon.IsDead)
         {
             dragonTail.Draw(_spriteBatch);
             playerDragon.Draw(_spriteBatch);
         }
 
+        // little dark menu effect
         if (isInMainMenu)
         {
             mainMenu.DrawOverlay(_spriteBatch);
@@ -361,6 +368,7 @@ public class Game1 : Game
         base.Draw(gameTime);
     }
 
+    // Functions!!
     private void AddBackgroundLayer(string spritesDirectory, string fileName, float scrollSpeed)
     {
         Texture2D layerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, fileName));
@@ -436,6 +444,7 @@ public class Game1 : Game
         _spriteBatch.DrawString(scoreFont, message, textPosition, textColor);
     }
 
+    // changes the game/program name, cool
     private void UpdateWindowTitle()
     {
         if (isInMainMenu)

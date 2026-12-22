@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace FlappyBirdProject;
 
+// this class is useless i should erease it one day
 public class Tail
 {
     private Texture2D texture2D;

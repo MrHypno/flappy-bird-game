@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace FlappyBirdProject;
 
+// basic class for inheritance
 public class GameObject
 {
     protected Vector2 position;

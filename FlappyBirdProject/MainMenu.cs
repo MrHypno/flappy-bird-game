@@ -7,6 +7,7 @@ namespace FlappyBirdProject;
 
 public class MainMenu
 {
+    // a lot of variables
     private SpriteFont menuFont;
     private Texture2D overlayTexture;
     private int screenWidth;

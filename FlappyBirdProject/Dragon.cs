@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace FlappyBirdProject;
 
+// player class
 public class Dragon : GameObject
 {
     private Texture2D wingsUpTexture;
