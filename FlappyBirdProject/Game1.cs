@@ -105,7 +105,7 @@ public class Game1 : Game
         AddBackgroundLayer(spritesDirectory, "FlappyBackground4.png", 20f);
         AddBackgroundLayer(spritesDirectory, "FlappyBackground5.png", 35f);
         AddBackgroundLayer(spritesDirectory, "FlappyBackground3M1.png", 55f);
-        AddBackgroundLayer(spritesDirectory, "FlappyBackground3M2.png", 80f);
+        AddBackgroundLayer(spritesDirectory, "FlappyBackground3M2.png", 60f);
 
         Texture2D groundTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyBackground2.png"));
         backgroundTextures.Add(groundTexture);
@@ -204,7 +204,7 @@ public class Game1 : Game
             UpdateBackgroundLayers(gameTime, false);
             MediaPlayer.Stop(); //stops menu music before game starts
             menu_music = false;
-            
+
             if (isJumpTriggered)
             {
                 isGameStarted = true;
