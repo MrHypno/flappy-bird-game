@@ -7,7 +7,9 @@ namespace FlappyBirdProject;
 public class Dragon : GameObject
 {
     private Texture2D wingsUpTexture;
+    private Texture2D wingsMidTexture;
     private Texture2D wingsDownTexture;
+    private Texture2D[] deathEffectFrames;
     private SoundEffect jumpSound;
     private Vector2 bodyOrigin;
 
@@ -16,11 +18,22 @@ public class Dragon : GameObject
     private float jumpSpeed;
     private float maxFallSpeed;
     private float spriteScale;
-    private float wingsDownTimer;
+    private float flapAnimationTimer;
     private float jumpSoundVolume = 1f;
+
+    private bool isDead;
+    private int currentDeathFrame;
+    private float deathFrameTimer;
+    private float deathFrameDuration = 0.09f;
+    private float deathEffectScale = 0.065f;
 
     private int hitboxWidth;
     private int hitboxHeight;
+
+    public bool IsDead
+    {
+        get { return isDead; }
+    }
 
     public float JumpSoundVolume
     {
@@ -33,10 +46,12 @@ public class Dragon : GameObject
         get { return MathHelper.Clamp(fallSpeed / 650f, -0.35f, 0.6f); }
     }
 
-    public Dragon(Texture2D wingsUpTexture, Texture2D wingsDownTexture, SoundEffect jumpSound, Vector2 startPosition)
+    public Dragon(Texture2D wingsUpTexture, Texture2D wingsMidTexture, Texture2D wingsDownTexture, Texture2D[] deathEffectFrames, SoundEffect jumpSound, Vector2 startPosition)
     {
         this.wingsUpTexture = wingsUpTexture;
+        this.wingsMidTexture = wingsMidTexture;
         this.wingsDownTexture = wingsDownTexture;
+        this.deathEffectFrames = deathEffectFrames;
         this.jumpSound = jumpSound;
         bodyOrigin = new Vector2(2304f, 2400f);
 
@@ -55,13 +70,41 @@ public class Dragon : GameObject
     {
         position = startPosition;
         fallSpeed = 0f;
-        wingsDownTimer = 0f;
+        flapAnimationTimer = 0f;
+        isDead = false;
+        currentDeathFrame = 0;
+        deathFrameTimer = 0f;
+    }
+
+    // starts smoke puff animation when dragon dies
+    public void StartDeathAnimation()
+    {
+        isDead = true;
+        currentDeathFrame = 0;
+        deathFrameTimer = deathFrameDuration;
+    }
+
+    public void UpdateDeathAnimation(GameTime gameTime)
+    {
+        if (!isDead || currentDeathFrame >= deathEffectFrames.Length)
+        {
+            return;
+        }
+
+        float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        deathFrameTimer -= elapsedSeconds;
+
+        if (deathFrameTimer <= 0f)
+        {
+            currentDeathFrame++;
+            deathFrameTimer = deathFrameDuration;
+        }
     }
 
     public void Jump()
     {
         fallSpeed = jumpSpeed;
-        wingsDownTimer = 0.16f;
+        flapAnimationTimer = 0.24f;
         if (jumpSoundVolume > 0f)
         {
             jumpSound.Play(jumpSoundVolume, 0f, 0f);
@@ -89,19 +132,46 @@ public class Dragon : GameObject
 
         position.Y += fallSpeed * elapsedSeconds;
 
-        if (wingsDownTimer > 0f)
+        if (flapAnimationTimer > 0f)
         {
-            wingsDownTimer -= elapsedSeconds;
+            flapAnimationTimer -= elapsedSeconds;
         }
     }
 
-    // switches wing sprite when flapping
+    // switches wing sprite through mid, down and back to up
     public override void Draw(SpriteBatch spriteBatch)
     {
+        if (isDead)
+        {
+            if (currentDeathFrame < deathEffectFrames.Length)
+            {
+                spriteBatch.Draw(
+                    deathEffectFrames[currentDeathFrame],
+                    position,
+                    null,
+                    Color.White,
+                    0f,
+                    bodyOrigin,
+                    deathEffectScale,
+                    SpriteEffects.None,
+                    0f
+                );
+            }
+            return;
+        }
+
         Texture2D activeWingTexture;
-        if (wingsDownTimer > 0f)
+        if (flapAnimationTimer > 0.19f)
+        {
+            activeWingTexture = wingsMidTexture;
+        }
+        else if (flapAnimationTimer > 0.08f)
         {
             activeWingTexture = wingsDownTexture;
+        }
+        else if (flapAnimationTimer > 0f)
+        {
+            activeWingTexture = wingsMidTexture;
         }
         else
         {

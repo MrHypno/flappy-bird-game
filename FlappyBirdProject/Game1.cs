@@ -22,7 +22,9 @@ public class Game1 : Game
     private Texture2D shapeTexture;
     private Texture2D towerTexture;
     private Texture2D dragonWingsUpTexture;
+    private Texture2D dragonWingsMidTexture;
     private Texture2D dragonWingsDownTexture;
+    private Texture2D[] dragonDeathTextures;
     private Texture2D tailPieceTexture;
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
@@ -82,7 +84,13 @@ public class Game1 : Game
         string spritesDirectory = Path.Combine(AppContext.BaseDirectory, "Sprites");
         towerTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Tower.png"));
         dragonWingsUpTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonUp.png"));
+        dragonWingsMidTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonMid.png"));
         dragonWingsDownTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "FlappyDragonDown.png"));
+        dragonDeathTextures = new Texture2D[5];
+        for (int i = 0; i < dragonDeathTextures.Length; i++)
+        {
+            dragonDeathTextures[i] = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "death" + (i + 1) + ".png"));
+        }
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         deathSound = Content.Load<SoundEffect>("Audio/gameOver");
@@ -92,7 +100,7 @@ public class Game1 : Game
 
         MediaPlayer.IsRepeating = true;
 
-        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
+        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsMidTexture, dragonWingsDownTexture, dragonDeathTextures, jumpSound, new Vector2(180f, playableHeight / 2f));
         dragonTail = new DragonTail(tailPieceTexture, playerDragon.Position);
         mainMenu = new MainMenu(scoreFont, shapeTexture, screenWidth, screenHeight, 0.5f, sfxVolume);
         MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume;
@@ -106,7 +114,15 @@ public class Game1 : Game
         shapeTexture?.Dispose();
         towerTexture?.Dispose();
         dragonWingsUpTexture?.Dispose();
+        dragonWingsMidTexture?.Dispose();
         dragonWingsDownTexture?.Dispose();
+        if (dragonDeathTextures != null)
+        {
+            foreach (Texture2D deathFrame in dragonDeathTextures)
+            {
+                deathFrame?.Dispose();
+            }
+        }
         tailPieceTexture?.Dispose();
         base.UnloadContent();
     }
@@ -186,13 +202,7 @@ public class Game1 : Game
 
                 if (!isGameOver && columnPair.CheckCollision(dragonBounds))
                 {
-                    isGameOver = true;
-                    MediaPlayer.Stop();
-                    if (sfxVolume > 0f)
-                    {
-                        deathSound.Play(sfxVolume, 0f, 0f);
-                    }
-                    UpdateWindowTitle();
+                    TriggerGameOver();
                 }
 
                 if (!columnPair.HasPassedDragon && columnPair.Position.X + columnPair.ColumnWidth < playerDragon.Position.X)
@@ -219,17 +229,16 @@ public class Game1 : Game
 
             if (!isGameOver && !isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
             {
-                isGameOver = true;
-                MediaPlayer.Stop();
-                if (sfxVolume > 0f)
-                {
-                    deathSound.Play(sfxVolume, 0f, 0f);
-                }
-                UpdateWindowTitle();
+                TriggerGameOver();
             }
         }
         else // game over or win screen
         {
+            if (isGameOver)
+            {
+                playerDragon.UpdateDeathAnimation(gameTime);
+            }
+
             bool isRestartTriggered = (currentKeyboard.IsKeyDown(Keys.R) && oldKeyboard.IsKeyUp(Keys.R)) || isSpacePressed;
             if (isRestartTriggered)
             {
@@ -257,8 +266,11 @@ public class Game1 : Game
         Rectangle groundBounds = new Rectangle(0, playableHeight, screenWidth, groundHeight);
         _spriteBatch.Draw(shapeTexture, groundBounds, Color.DarkOliveGreen);
 
-        dragonTail.Draw(_spriteBatch);
-        playerDragon.Draw(_spriteBatch);
+        if (!playerDragon.IsDead)
+        {
+            dragonTail.Draw(_spriteBatch);
+            playerDragon.Draw(_spriteBatch);
+        }
 
         if (isInMainMenu)
         {
@@ -268,6 +280,11 @@ public class Game1 : Game
         {
             Rectangle endScreenOverlayBounds = new Rectangle(0, 0, screenWidth, screenHeight);
             _spriteBatch.Draw(shapeTexture, endScreenOverlayBounds, new Color(0, 0, 0, 120));
+
+            if (playerDragon.IsDead)
+            {
+                playerDragon.Draw(_spriteBatch);
+            }
         }
 
         _spriteBatch.End();
@@ -317,6 +334,19 @@ public class Game1 : Game
         );
 
         activeColumns.Add(spawnedColumn);
+    }
+
+    // handles collision loss and starts death animation
+    private void TriggerGameOver()
+    {
+        isGameOver = true;
+        MediaPlayer.Stop();
+        playerDragon.StartDeathAnimation();
+        if (sfxVolume > 0f)
+        {
+            deathSound.Play(sfxVolume, 0f, 0f);
+        }
+        UpdateWindowTitle();
     }
 
     // resets everything for a new run
