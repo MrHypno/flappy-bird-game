@@ -8,18 +8,20 @@ public class DragonTail : GameObject
 {
     private Texture2D tailPieceTexture;
     private Rectangle tailCircleCrop;
+    private Vector2 tailCircleCenter;
     private Vector2[] tailPiecePositions;
 
-    private int tailPieceCount = 18;
-    private float distanceBetweenPieces = 3f;
+    private int tailPieceCount = 26;
+    private float distanceBetweenPieces = 2f;
     private float windPushSpeed = 210f;
     private float tailBaseSize = 16f;
-    private float tailTipSize = 4f;
+    private float tailTipSize = 2f;
 
     public DragonTail(Texture2D tailPieceTexture, Vector2 dragonStartPosition)
     {
         this.tailPieceTexture = tailPieceTexture;
         tailCircleCrop = new Rectangle(256, 256, 502, 502);
+        tailCircleCenter = new Vector2(tailCircleCrop.Width / 2f, tailCircleCrop.Height / 2f);
         tailPiecePositions = new Vector2[tailPieceCount];
 
         Reset(dragonStartPosition);
@@ -68,16 +70,20 @@ public class DragonTail : GameObject
         for (int i = tailPieceCount - 1; i >= 0; i--)
         {
             float tailRatio = (float)i / (tailPieceCount - 1);
-            int pieceSize = (int)MathHelper.Lerp(tailBaseSize, tailTipSize, tailRatio);
+            float pieceSize = MathHelper.Lerp(tailBaseSize, tailTipSize, tailRatio);
+            float pieceScale = pieceSize / tailCircleCrop.Width;
 
-            Rectangle pieceBounds = new Rectangle(
-                (int)(tailPiecePositions[i].X - pieceSize / 2f),
-                (int)(tailPiecePositions[i].Y - pieceSize / 2f),
-                pieceSize,
-                pieceSize
+            spriteBatch.Draw(
+                tailPieceTexture,
+                tailPiecePositions[i],
+                tailCircleCrop,
+                Color.White,
+                0f,
+                tailCircleCenter,
+                pieceScale,
+                SpriteEffects.None,
+                0f
             );
-
-            spriteBatch.Draw(tailPieceTexture, pieceBounds, tailCircleCrop, Color.White);
         }
     }
 }
