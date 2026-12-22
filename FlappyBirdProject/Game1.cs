@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Media;
 
 namespace FlappyBirdProject;
 
@@ -25,7 +26,7 @@ public class Game1 : Game
     private Texture2D tailPieceTexture;
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
-    // private SoundEffect backgrounMusic;
+    private Song backgroundMusic;
     private SoundEffect scoreSound;
     private SpriteFont scoreFont;
 
@@ -80,8 +81,12 @@ public class Game1 : Game
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
         jumpSound = Content.Load<SoundEffect>("Audio/flapping");
         deathSound = Content.Load<SoundEffect>("Audio/gameOver");
+        backgroundMusic = Content.Load<Song>("Audio/Fireball(loop ver)");
         scoreSound = Content.Load<SoundEffect>("Audio/scoreIncrease");
         scoreFont = Content.Load<SpriteFont>("ScoreFont");
+
+        MediaPlayer.IsRepeating = true;
+        MediaPlayer.Volume = 0.4f;
 
         playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsDownTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         RestartGame();
@@ -89,6 +94,7 @@ public class Game1 : Game
 
     protected override void UnloadContent()
     {
+        MediaPlayer.Stop();
         shapeTexture?.Dispose();
         towerTexture?.Dispose();
         dragonWingsUpTexture?.Dispose();
@@ -117,6 +123,7 @@ public class Game1 : Game
             if (isJumpTriggered)
             {
                 isGameStarted = true;
+                MediaPlayer.Play(backgroundMusic);
                 playerDragon.Jump();
                 UpdateWindowTitle();
             }
@@ -145,9 +152,10 @@ public class Game1 : Game
                 Columns columnPair = activeColumns[i];
                 columnPair.Update(gameTime);
 
-                if (columnPair.CheckCollision(dragonBounds))
+                if (!isGameOver && columnPair.CheckCollision(dragonBounds))
                 {
                     isGameOver = true;
+                    MediaPlayer.Stop();
                     deathSound.Play();
                     UpdateWindowTitle();
                 }
@@ -160,6 +168,7 @@ public class Game1 : Game
                     if (!isGameOver && playerScore >= winningScore)
                     {
                         isGameWon = true;
+                        MediaPlayer.Stop();
                     }
                     UpdateWindowTitle();
                 }
@@ -170,9 +179,10 @@ public class Game1 : Game
                 }
             }
 
-            if (!isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
+            if (!isGameOver && !isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
             {
                 isGameOver = true;
+                MediaPlayer.Stop();
                 deathSound.Play();
                 UpdateWindowTitle();
             }
@@ -257,6 +267,7 @@ public class Game1 : Game
 
     private void RestartGame()
     {
+        MediaPlayer.Stop();
         playerScore = 0;
         isGameStarted = false;
         isGameOver = false;
