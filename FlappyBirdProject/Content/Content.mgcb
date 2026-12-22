@@ -43,7 +43,7 @@
 
 #begin Audio/Regret(loop ver).wav
 /importer:WavImporter
-/processor:SoundEffectProcessor
+/processor:SongProcessor
 /processorParam:Quality=Best
 /processorParam:Version=3.8.5.1
 /build:Audio/Regret(loop ver).wav
