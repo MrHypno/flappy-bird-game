@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
@@ -11,8 +12,10 @@ public class Dragon : GameObject
     private Texture2D wingsMidTexture;
     private Texture2D wingsDownTexture;
     private Texture2D[] deathEffectFrames;
+    private Texture2D shieldBubbleTexture;
     private SoundEffect jumpSound;
     private Vector2 bodyOrigin;
+    private Vector2 shieldBubbleOrigin;
 
     private float fallSpeed;
     private float gravity;
@@ -21,6 +24,8 @@ public class Dragon : GameObject
     private float spriteScale;
     private float flapAnimationTimer;
     private float jumpSoundVolume = 1f;
+    private float shieldTimer;
+    private float shieldBubbleScale = 0.044f;
 
     private bool isDead;
     private int currentDeathFrame;
@@ -36,6 +41,16 @@ public class Dragon : GameObject
         get { return isDead; }
     }
 
+    public bool HasShield
+    {
+        get { return shieldTimer > 0f; }
+    }
+
+    public float ShieldTimeLeft
+    {
+        get { return shieldTimer; }
+    }
+
     public float JumpSoundVolume
     {
         get { return jumpSoundVolume; }
@@ -47,14 +62,16 @@ public class Dragon : GameObject
         get { return MathHelper.Clamp(fallSpeed / 650f, -0.35f, 0.6f); }
     }
 
-    public Dragon(Texture2D wingsUpTexture, Texture2D wingsMidTexture, Texture2D wingsDownTexture, Texture2D[] deathEffectFrames, SoundEffect jumpSound, Vector2 startPosition)
+    public Dragon(Texture2D wingsUpTexture, Texture2D wingsMidTexture, Texture2D wingsDownTexture, Texture2D[] deathEffectFrames, Texture2D shieldBubbleTexture, SoundEffect jumpSound, Vector2 startPosition)
     {
         this.wingsUpTexture = wingsUpTexture;
         this.wingsMidTexture = wingsMidTexture;
         this.wingsDownTexture = wingsDownTexture;
         this.deathEffectFrames = deathEffectFrames;
+        this.shieldBubbleTexture = shieldBubbleTexture;
         this.jumpSound = jumpSound;
         bodyOrigin = new Vector2(2304f, 2400f);
+        shieldBubbleOrigin = new Vector2(2104f, 2120f);
 
         gravity = 1100f;
         jumpSpeed = -370f;
@@ -75,6 +92,12 @@ public class Dragon : GameObject
         isDead = false;
         currentDeathFrame = 0;
         deathFrameTimer = 0f;
+        shieldTimer = 0f;
+    }
+
+    public void ActivateShield(float shieldDuration)
+    {
+        shieldTimer = shieldDuration;
     }
 
     // starts smoke puff animation when dragon dies
@@ -137,6 +160,15 @@ public class Dragon : GameObject
         {
             flapAnimationTimer -= elapsedSeconds;
         }
+
+        if (shieldTimer > 0f)
+        {
+            shieldTimer -= elapsedSeconds;
+            if (shieldTimer < 0f)
+            {
+                shieldTimer = 0f;
+            }
+        }
     }
 
     // switches wing sprite through mid, down and back to up
@@ -190,5 +222,28 @@ public class Dragon : GameObject
             SpriteEffects.None,
             0f
         );
+
+        // draws blue shield bubble around dragon while shield is active
+        if (HasShield)
+        {
+            float shieldBubbleOpacity = 0.62f;
+            if (shieldTimer < 1.2f)
+            {
+                shieldBubbleOpacity = 0.25f + MathF.Abs(MathF.Sin(shieldTimer * 10f)) * 0.45f;
+            }
+
+            Color shieldBubbleColor = new Color(255, 255, 255, (int)(255 * shieldBubbleOpacity));
+            spriteBatch.Draw(
+                shieldBubbleTexture,
+                position,
+                null,
+                shieldBubbleColor,
+                0f,
+                shieldBubbleOrigin,
+                shieldBubbleScale,
+                SpriteEffects.None,
+                0f
+            );
+        }
     }
 }

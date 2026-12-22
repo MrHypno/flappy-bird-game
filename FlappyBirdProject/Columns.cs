@@ -12,6 +12,8 @@ public class Columns : GameObject
     private int playableHeight;
     private float columnMoveSpeed;
     private bool hasPassedDragon;
+    private bool isTopBroken;
+    private bool isBottomBroken;
 
     private int towerCropLeft;
     private int towerCropTop;
@@ -70,14 +72,29 @@ public class Columns : GameObject
         return new Rectangle((int)position.X, bottomColumnTopY, columnWidth, bottomColumnHeight);
     }
 
+    public bool CheckTopCollision(Rectangle dragonBounds)
+    {
+        return !isTopBroken && dragonBounds.Intersects(GetTopColumnBounds());
+    }
+
+    public bool CheckBottomCollision(Rectangle dragonBounds)
+    {
+        return !isBottomBroken && dragonBounds.Intersects(GetBottomColumnBounds());
+    }
+
+    public void BreakTopColumn()
+    {
+        isTopBroken = true;
+    }
+
+    public void BreakBottomColumn()
+    {
+        isBottomBroken = true;
+    }
+
     public bool CheckCollision(Rectangle dragonBounds)
     {
-        if (dragonBounds.Intersects(GetTopColumnBounds()) || dragonBounds.Intersects(GetBottomColumnBounds()))
-        {
-            return true;
-        }
-
-        return false;
+        return CheckTopCollision(dragonBounds) || CheckBottomCollision(dragonBounds);
     }
 
     private Rectangle GetTowerCropArea(int columnHeight)
@@ -100,29 +117,36 @@ public class Columns : GameObject
 
     public override void Draw(SpriteBatch spriteBatch)
     {
-        Rectangle topColumnBounds = GetTopColumnBounds();
-        Rectangle bottomColumnBounds = GetBottomColumnBounds();
+        if (!isTopBroken)
+        {
+            Rectangle topColumnBounds = GetTopColumnBounds();
 
-        spriteBatch.Draw(
-            columnTexture,
-            topColumnBounds,
-            GetTowerCropArea(topColumnBounds.Height),
-            Color.White,
-            0f,
-            Vector2.Zero,
-            SpriteEffects.FlipVertically,
-            0f
-        );
+            spriteBatch.Draw(
+                columnTexture,
+                topColumnBounds,
+                GetTowerCropArea(topColumnBounds.Height),
+                Color.White,
+                0f,
+                Vector2.Zero,
+                SpriteEffects.FlipVertically,
+                0f
+            );
+        }
 
-        spriteBatch.Draw(
-            columnTexture,
-            bottomColumnBounds,
-            GetTowerCropArea(bottomColumnBounds.Height),
-            Color.White,
-            0f,
-            Vector2.Zero,
-            SpriteEffects.None,
-            0f
-        );
+        if (!isBottomBroken)
+        {
+            Rectangle bottomColumnBounds = GetBottomColumnBounds();
+
+            spriteBatch.Draw(
+                columnTexture,
+                bottomColumnBounds,
+                GetTowerCropArea(bottomColumnBounds.Height),
+                Color.White,
+                0f,
+                Vector2.Zero,
+                SpriteEffects.None,
+                0f
+            );
+        }
     }
 }

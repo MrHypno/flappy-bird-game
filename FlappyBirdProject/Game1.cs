@@ -26,6 +26,9 @@ public class Game1 : Game
     private Texture2D dragonWingsDownTexture;
     private Texture2D[] dragonDeathTextures;
     private Texture2D tailPieceTexture; // combined together to create the tail
+    private Texture2D shieldIconTexture;
+    private Texture2D shieldBubbleTexture;
+    private Texture2D brickTexture;
     private List<Texture2D> backgroundTextures;
     private SoundEffect jumpSound;
     private SoundEffect deathSound;
@@ -40,11 +43,17 @@ public class Game1 : Game
     private List<ParallaxLayer> backgroundLayers;
     private ParallaxLayer groundLayer;
     private List<Columns> activeColumns;
+    private List<ShieldPickup> activeShieldPickups;
+    private List<BrickDebris> activeBrickDebris;
     private Random gapRandomizer;
 
     private float nextColumnTimer;
     private float columnDelay = 1.7f;
     private int columnGapHeight = 165;
+    private int columnsSinceShieldCheck;
+    private int shieldCheckInterval = 3;
+    private int shieldSpawnChance = 55;
+    private float shieldDuration = 5f;
     private float maxMusicVolume = 0.25f;
     private float sfxVolume = 1f;
 
@@ -74,6 +83,8 @@ public class Game1 : Game
     {
         playableHeight = screenHeight - groundHeight;
         activeColumns = new List<Columns>();
+        activeShieldPickups = new List<ShieldPickup>();
+        activeBrickDebris = new List<BrickDebris>();
         backgroundTextures = new List<Texture2D>();
         backgroundLayers = new List<ParallaxLayer>();
         gapRandomizer = new Random();
@@ -100,6 +111,9 @@ public class Game1 : Game
             dragonDeathTextures[i] = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "death" + (i + 1) + ".png"));
         }
         tailPieceTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "RedBall.png"));
+        shieldIconTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "ShieldIcon.png"));
+        shieldBubbleTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Shield.png"));
+        brickTexture = Texture2D.FromFile(GraphicsDevice, Path.Combine(spritesDirectory, "Brick.png"));
 
         // loads parallax layers from back to front
         AddBackgroundLayer(spritesDirectory, "FlappyBackground1.png", 0f);
@@ -122,7 +136,7 @@ public class Game1 : Game
 
         MediaPlayer.IsRepeating = true;
 
-        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsMidTexture, dragonWingsDownTexture, dragonDeathTextures, jumpSound, new Vector2(180f, playableHeight / 2f));
+        playerDragon = new Dragon(dragonWingsUpTexture, dragonWingsMidTexture, dragonWingsDownTexture, dragonDeathTextures, shieldBubbleTexture, jumpSound, new Vector2(180f, playableHeight / 2f));
         dragonTail = new DragonTail(tailPieceTexture, playerDragon.Position);
         mainMenu = new MainMenu(scoreFont, shapeTexture, screenWidth, screenHeight, 0.5f, sfxVolume);
         MediaPlayer.Volume = mainMenu.MusicVolume * maxMusicVolume;
@@ -146,6 +160,9 @@ public class Game1 : Game
             }
         }
         tailPieceTexture?.Dispose();
+        shieldIconTexture?.Dispose();
+        shieldBubbleTexture?.Dispose();
+        brickTexture?.Dispose();
         if (backgroundTextures != null)
         {
             foreach (Texture2D backgroundTexture in backgroundTextures)
@@ -244,7 +261,24 @@ public class Game1 : Game
 
                 if (!isGameOver && columnPair.CheckCollision(dragonBounds)) //when you hit a tower
                 {
-                    TriggerGameOver();
+                    if (playerDragon.HasShield)
+                    {
+                        if (columnPair.CheckTopCollision(dragonBounds))
+                        {
+                            SpawnBricksForPart(columnPair.GetTopColumnBounds(), 8);
+                            columnPair.BreakTopColumn();
+                        }
+
+                        if (columnPair.CheckBottomCollision(dragonBounds))
+                        {
+                            SpawnBricksForPart(columnPair.GetBottomColumnBounds(), 8);
+                            columnPair.BreakBottomColumn();
+                        }
+                    }
+                    else
+                    {
+                        TriggerGameOver();
+                    }
                 }
 
                 if (!columnPair.HasPassedDragon && columnPair.Position.X + columnPair.ColumnWidth < playerDragon.Position.X)
@@ -269,6 +303,25 @@ public class Game1 : Game
                 }
             }
 
+            // checks shield pickups
+            for (int i = activeShieldPickups.Count - 1; i >= 0; i--)
+            {
+                ShieldPickup shieldPickup = activeShieldPickups[i];
+                shieldPickup.Update(gameTime);
+
+                if (dragonBounds.Intersects(shieldPickup.GetBounds()))
+                {
+                    playerDragon.ActivateShield(shieldDuration);
+                    activeShieldPickups.RemoveAt(i);
+                }
+                else if (shieldPickup.Position.X + shieldPickup.ShieldIconWidth < 0)
+                {
+                    activeShieldPickups.RemoveAt(i);
+                }
+            }
+
+            UpdateBrickDebris(gameTime);
+
             if (!isGameOver && !isGameWon && (dragonBounds.Top <= 0 || dragonBounds.Bottom >= playableHeight))
             {
                 TriggerGameOver(); // game over when too high/low
@@ -280,6 +333,8 @@ public class Game1 : Game
             {
                 playerDragon.UpdateDeathAnimation(gameTime);
             }
+
+            UpdateBrickDebris(gameTime);
 
             bool isRestartTriggered = (currentKeyboard.IsKeyDown(Keys.R) && oldKeyboard.IsKeyUp(Keys.R)) || isSpacePressed;
             if (isRestartTriggered)
@@ -310,6 +365,16 @@ public class Game1 : Game
         foreach (Columns columnPair in activeColumns)
         {
             columnPair.Draw(_spriteBatch);
+        }
+
+        foreach (ShieldPickup shieldPickup in activeShieldPickups)
+        {
+            shieldPickup.Draw(_spriteBatch);
+        }
+
+        foreach (BrickDebris brickPiece in activeBrickDebris)
+        {
+            brickPiece.Draw(_spriteBatch);
         }
 
         groundLayer.Draw(_spriteBatch);
@@ -350,6 +415,13 @@ public class Game1 : Game
             string scoreText = "Score: " + playerScore + " / " + winningScore;
             _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(22f, 22f), Color.Black * 0.5f);
             _spriteBatch.DrawString(scoreFont, scoreText, new Vector2(20f, 20f), Color.White);
+
+            if (playerDragon.HasShield)
+            {
+                string shieldText = "Shield: " + playerDragon.ShieldTimeLeft.ToString("0.0") + "s";
+                _spriteBatch.DrawString(scoreFont, shieldText, new Vector2(22f, 56f), Color.Black * 0.5f);
+                _spriteBatch.DrawString(scoreFont, shieldText, new Vector2(20f, 54f), Color.DeepSkyBlue);
+            }
 
             if (isGameWon)
             {
@@ -405,6 +477,59 @@ public class Game1 : Game
         );
 
         activeColumns.Add(spawnedColumn);
+
+        // random chance to spawn a shield every 3-4 towers
+        columnsSinceShieldCheck++;
+        if (columnsSinceShieldCheck >= shieldCheckInterval)
+        {
+            columnsSinceShieldCheck = 0;
+            shieldCheckInterval = gapRandomizer.Next(3, 5);
+
+            if (!playerDragon.HasShield && activeShieldPickups.Count == 0 && gapRandomizer.Next(100) < shieldSpawnChance)
+            {
+                Vector2 shieldSpawnPosition = new Vector2(screenWidth + 20f + spawnedColumn.ColumnWidth / 2f, selectedGapCenterY);
+                activeShieldPickups.Add(new ShieldPickup(shieldIconTexture, shieldSpawnPosition));
+            }
+        }
+    }
+
+    // spawns flying bricks when a shielded dragon breaks a tower part
+    private void SpawnBricksForPart(Rectangle brokenPartBounds, int brickCount)
+    {
+        if (brokenPartBounds.Height <= 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < brickCount; i++)
+        {
+            float brickSpawnX = brokenPartBounds.X + gapRandomizer.Next(10, brokenPartBounds.Width - 10);
+            float brickSpawnY = brokenPartBounds.Y + gapRandomizer.Next(0, brokenPartBounds.Height);
+            float brickSpeedX = gapRandomizer.Next(110, 340);
+            float brickSpeedY = gapRandomizer.Next(-260, 120);
+            float brickSpinSpeed = (float)(gapRandomizer.NextDouble() * 12.0 - 6.0);
+            float brickScale = 0.0065f + (float)(gapRandomizer.NextDouble() * 0.003);
+
+            activeBrickDebris.Add(new BrickDebris(
+                brickTexture,
+                new Vector2(brickSpawnX, brickSpawnY),
+                new Vector2(brickSpeedX, brickSpeedY),
+                brickSpinSpeed,
+                brickScale
+            ));
+        }
+    }
+
+    private void UpdateBrickDebris(GameTime gameTime)
+    {
+        for (int i = activeBrickDebris.Count - 1; i >= 0; i--)
+        {
+            activeBrickDebris[i].Update(gameTime);
+            if (activeBrickDebris[i].IsFinished)
+            {
+                activeBrickDebris.RemoveAt(i);
+            }
+        }
     }
 
     // handles collision loss and starts death animation
@@ -429,8 +554,12 @@ public class Game1 : Game
         isGameOver = false;
         isGameWon = false;
         nextColumnTimer = 0.6f;
+        columnsSinceShieldCheck = 0;
+        shieldCheckInterval = gapRandomizer.Next(3, 5);
 
         activeColumns.Clear();
+        activeShieldPickups.Clear();
+        activeBrickDebris.Clear();
         playerDragon.Reset(new Vector2(180f, playableHeight / 2f));
         dragonTail.Reset(playerDragon.Position);
         UpdateWindowTitle();
