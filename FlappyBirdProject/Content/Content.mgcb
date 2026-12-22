@@ -41,6 +41,13 @@
 /processorParam:Version=3.8.5.1
 /build:Audio/jumping.wav
 
+#begin Audio/Regret(loop ver).wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:Audio/Regret(loop ver).wav
+
 #begin Audio/scoreIncrease.wav
 /importer:WavImporter
 /processor:SoundEffectProcessor
