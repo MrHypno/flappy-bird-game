@@ -10,10 +10,10 @@ public class DragonTail : GameObject
     private Rectangle tailCircleCrop;
     private Vector2[] tailPiecePositions;
 
-    private int tailPieceCount = 12;
-    private float distanceBetweenPieces = 4.5f;
-    private float tailFollowSpeed = 18f;
-    private float tailBaseSize = 17f;
+    private int tailPieceCount = 18;
+    private float distanceBetweenPieces = 3f;
+    private float windPushSpeed = 210f;
+    private float tailBaseSize = 16f;
     private float tailTipSize = 4f;
 
     public DragonTail(Texture2D tailPieceTexture, Vector2 dragonStartPosition)
@@ -48,13 +48,17 @@ public class DragonTail : GameObject
 
         tailPiecePositions[0] = new Vector2(tailStartX, tailStartY);
 
-        float followStep = MathHelper.Clamp(tailFollowSpeed * elapsedSeconds, 0f, 1f);
-
-        // each piece follows the one in front of it
+        // pushes pieces back with airspeed and keeps fixed distance
         for (int i = 1; i < tailPieceCount; i++)
         {
-            tailPiecePositions[i].X = tailPiecePositions[i - 1].X - distanceBetweenPieces;
-            tailPiecePositions[i].Y = MathHelper.Lerp(tailPiecePositions[i].Y, tailPiecePositions[i - 1].Y, followStep);
+            tailPiecePositions[i].X -= windPushSpeed * elapsedSeconds;
+
+            Vector2 directionFromPrevious = tailPiecePositions[i] - tailPiecePositions[i - 1];
+            if (directionFromPrevious.Length() > 0f)
+            {
+                directionFromPrevious.Normalize();
+                tailPiecePositions[i] = tailPiecePositions[i - 1] + directionFromPrevious * distanceBetweenPieces;
+            }
         }
     }
 
